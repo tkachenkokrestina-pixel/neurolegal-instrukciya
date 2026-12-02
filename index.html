@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Нейроюрист: настройка и оплата лимитов</title>
+<style>
+  :root {
+    --bg: #0f1021; --card: rgba(255,255,255,.055); --card-border: rgba(255,255,255,.09);
+    --text: #f2f3fb; --muted: #9aa0b8; --accent: #7c5cff; --accent2: #ff5c8a; --gold: #ffce54; --ok: #4ade80;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { font-family: "Segoe UI", Roboto, Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; overflow-x: hidden; }
+  .blob { position: fixed; border-radius: 50%; filter: blur(90px); opacity: .35; z-index: 0; pointer-events: none; }
+  .b1 { width: 480px; height: 480px; background: #5b3df5; top: -140px; left: -120px; animation: drift 18s ease-in-out infinite alternate; }
+  .b2 { width: 420px; height: 420px; background: #ff5c8a; bottom: -160px; right: -120px; animation: drift 22s ease-in-out infinite alternate-reverse; }
+  .b3 { width: 320px; height: 320px; background: #00c2a8; top: 40%; left: 60%; opacity: .18; animation: drift 26s ease-in-out infinite alternate; }
+  @keyframes drift { from { transform: translate(0,0) scale(1); } to { transform: translate(60px, 40px) scale(1.15); } }
+  .sky { position: fixed; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
+  .taxi { position: absolute; font-size: 34px; filter: drop-shadow(0 4px 6px rgba(0,0,0,.45)); animation-timing-function: linear; animation-iteration-count: infinite; opacity: .85; }
+  .taxi::after { content: "✈"; position: absolute; font-size: 15px; top: -16px; right: -4px; opacity: .9; }
+  .t1 { top: 12%; animation: fly 26s linear infinite; }
+  .t2 { top: 34%; font-size: 26px; animation: fly 34s linear infinite; animation-delay: -12s; }
+  .t3 { top: 58%; font-size: 42px; animation: fly 30s linear infinite; animation-delay: -20s; }
+  .t4 { top: 78%; font-size: 24px; animation: fly 40s linear infinite; animation-delay: -6s; }
+  .t5 { top: 88%; font-size: 30px; animation: fly 36s linear infinite; animation-delay: -26s; }
+  @keyframes fly {
+    0%   { left: -8%; transform: rotate(-4deg) translateY(0); }
+    25%  { transform: rotate(3deg) translateY(-22px); }
+    50%  { transform: rotate(-3deg) translateY(12px); }
+    75%  { transform: rotate(4deg) translateY(-16px); }
+    100% { left: 108%; transform: rotate(-4deg) translateY(0); }
+  }
+  #progress { position: fixed; top: 0; left: 0; height: 4px; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent2)); z-index: 20; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 40px 18px 80px; position: relative; z-index: 2; }
+  header.hero { border-radius: 24px; padding: 44px 36px 38px; margin-bottom: 34px;
+    background: linear-gradient(135deg, rgba(124,92,255,.9), rgba(255,92,138,.75));
+    box-shadow: 0 20px 60px rgba(124,92,255,.35); position: relative; overflow: hidden; }
+  header.hero::before { content: "🚕"; position: absolute; right: 22px; top: 18px; font-size: 64px; animation: hero-bob 3s ease-in-out infinite; }
+  @keyframes hero-bob { 0%,100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-12px) rotate(3deg); } }
+  .badge { display: inline-block; background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.3); padding: 4px 14px; border-radius: 999px; font-size: 13px; margin-bottom: 14px; backdrop-filter: blur(4px); }
+  header.hero h1 { font-size: clamp(26px, 4vw, 36px); margin-bottom: 10px; letter-spacing: -.5px; }
+  header.hero p { opacity: .95; font-size: 16px; max-width: 520px; }
+  .steps-label { font-size: 13px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin: 0 4px 14px; }
+  .step { background: var(--card); border: 1px solid var(--card-border); border-radius: 18px; padding: 22px 24px 22px 20px; margin-bottom: 16px; display: flex; gap: 18px; backdrop-filter: blur(10px); transition: transform .2s, border-color .2s, box-shadow .2s; position: relative; }
+  .step:hover { transform: translateY(-3px); border-color: rgba(124,92,255,.5); box-shadow: 0 12px 34px rgba(0,0,0,.35); }
+  .step.done { opacity: .55; }
+  .step.done h2 { text-decoration: line-through; text-decoration-color: var(--ok); }
+  .rail { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .num { flex: 0 0 42px; height: 42px; border-radius: 14px; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; box-shadow: 0 6px 18px rgba(124,92,255,.4); }
+  .rail::after { content: ""; flex: 1; width: 2px; border-radius: 2px; background: linear-gradient(180deg, rgba(124,92,255,.6), transparent); min-height: 8px; }
+  .body { flex: 1; min-width: 0; }
+  .step h2 { font-size: 18px; margin-bottom: 6px; }
+  .step p { color: var(--muted); font-size: 15px; }
+  .step a { color: #a78bff; font-weight: 600; text-decoration: none; border-bottom: 1px dashed rgba(167,139,255,.5); }
+  .step a:hover { border-bottom-style: solid; color: #c4b5ff; }
+  .done-btn { position: absolute; top: 14px; right: 14px; width: 30px; height: 30px; border-radius: 50%; border: 1.5px dashed rgba(255,255,255,.3); background: transparent; color: var(--muted); cursor: pointer; font-size: 14px; transition: all .2s; }
+  .done-btn:hover { border-color: var(--ok); color: var(--ok); transform: scale(1.1); }
+  .step.done .done-btn { background: var(--ok); border-color: var(--ok); color: #062812; border-style: solid; }
+  .promo-box { display: inline-flex; align-items: center; gap: 10px; margin-top: 12px; background: rgba(124,92,255,.14); border: 1px dashed rgba(124,92,255,.55); padding: 10px 14px; border-radius: 12px; }
+  .promo { font-weight: 800; letter-spacing: 2px; font-size: 16px; color: var(--gold); }
+  .copy-btn { background: var(--accent); color: #fff; border: none; padding: 7px 14px; border-radius: 8px; cursor: pointer; font-size: 13px; transition: filter .15s, transform .15s; }
+  .copy-btn:hover { filter: brightness(1.15); transform: translateY(-1px); }
+  .copy-btn:active { transform: scale(.96); }
+  figure { margin-top: 14px; }
+  .shot { width: 100%; max-width: 580px; display: block; border-radius: 14px; cursor: zoom-in; border: 1px solid var(--card-border); box-shadow: 0 10px 30px rgba(0,0,0,.4); transition: transform .25s; }
+  .shot:hover { transform: scale(1.015); }
+  .shot.loading { background: rgba(255,255,255,.04); min-height: 200px; }
+  figcaption { font-size: 13px; color: var(--muted); margin-top: 8px; }
+  figcaption::before { content: "🖼 "; opacity: .7; }
+  .important { background: linear-gradient(135deg, rgba(255,206,84,.16), rgba(255,206,84,.06)); border: 1px solid rgba(255,206,84,.45); border-radius: 18px; padding: 20px 24px; margin: 30px 0; font-size: 15px; }
+  .important .tag { display: inline-block; background: var(--gold); color: #4a3400; font-weight: 800; font-size: 12px; letter-spacing: 1px; padding: 3px 12px; border-radius: 999px; margin-bottom: 10px; }
+  .important strong { color: var(--gold); }
+  .final { background: linear-gradient(135deg, rgba(74,222,128,.18), rgba(74,222,128,.05)); border: 1px solid rgba(74,222,128,.4); border-radius: 18px; padding: 22px 24px; font-size: 15px; }
+  .final strong { color: var(--ok); }
+  .counter { text-align: center; color: var(--muted); font-size: 14px; margin-top: 22px; }
+  .counter b { color: var(--ok); }
+  footer { text-align: center; color: var(--muted); font-size: 13px; margin-top: 36px; }
+  footer .cab { display: inline-block; animation: hero-bob 2.6s ease-in-out infinite; }
+  #lb { display: none; position: fixed; inset: 0; background: rgba(5,5,15,.88); z-index: 30; cursor: zoom-out; padding: 4vh 4vw; backdrop-filter: blur(6px); }
+  #lb img { width: 100%; max-width: 900px; margin: 0 auto; display: block; border-radius: 14px; box-shadow: 0 30px 80px rgba(0,0,0,.6); }
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+<div class="sky" aria-hidden="true">
+  <span class="taxi t1">🚕</span><span class="taxi t2">🚕</span><span class="taxi t3">🚕</span><span class="taxi t4">🚕</span><span class="taxi t5">🚕</span>
+</div>
+<div class="wrap">
+  <header class="hero">
+    <div class="badge">⚡ Пошаговая инструкция</div>
+    <h1>Нейроюрист: настройка и оплата лимитов</h1>
+    <p>Пройдите шаги по порядку. Скриншоты кликабельны, а шаги можно отмечать выполненными — прогресс сохраняется в браузере. Оглянитесь на небо: летающие Яндекс-такси уже в пути 🚕</p>
+  </header>
+
+  <div class="steps-label">Шаги</div>
+
+  <section class="step" data-step="1">
+    <div class="rail"><div class="num">1</div></div>
+    <div class="body">
+      <h2>Перейдите по ссылке</h2>
+      <p>Откройте страницу: <a href="https://neurolegal.ya.ru/expert" target="_blank" rel="noopener">neurolegal.ya.ru/expert</a></p>
+    </div>
+    <button class="done-btn" title="Отметить как выполнено">✓</button>
+  </section>
+
+  <section class="step" data-step="2">
+    <div class="rail"><div class="num">2</div></div>
+    <div class="body">
+      <h2>Авторизуйтесь через Яндекс Почту</h2>
+      <p>Войдите в сервис, используя свою почту на Яндексе.</p>
+    </div>
+    <button class="done-btn" title="Отметить как выполнено">✓</button>
+  </section>
+
+  <section class="step" data-step="3">
+    <div class="rail"><div class="num">3</div></div>
+    <div class="body">
+      <h2>Нажмите «Я юрист»</h2>
+      <p>Выберите роль на стартовом экране.</p>
+      <figure><img data-n="3" class="shot loading" alt="Стартовый экран с кнопками «Я юрист» и «Я не юрист»"><figcaption>Стартовый экран: выберите «Я юрист»</figcaption></figure>
+    </div>
+    <button class="done-btn" title="Отметить как выполнено">✓</button>
+  </section>
+
+  <section class="step" data-step="4">
+    <div class="rail"><div class="num">4</div></div>
+    <div class="body">
+      <h2>Работа с документами — далее</h2>
+      <p>На шаге выбора направления нажмите «Далее».</p>
+    </div>
+    <button class="done-btn" title="Отметить как выполнено">✓</button>
+  </section>
+
+  <section class="step" data-step="5">
+    <div class="rail"><div class="num">5</div></div>
+    <div class="body">
+      <h2>Умные папки — далее</h2>
+      <p>Снова нажмите «Далее» на экране «Умные папки».</p>
+    </div>
+    <button class="done-btn" title="Отметить как выполнено">✓</button>
+  </section>
+
+  <section class="step" data-step="6">
+    <div class="rail"><div class="num">6</div></div>
+    <div class="body">
+      <h2>Подписка для всей команды — начать пользоваться</h2>
+      <p>На экране подписки выберите «Начать пользоваться».</p>
+    </div>
+    <button class="done-btn" title="Отметить как выполнено">✓</button>
+  </section>
+
+  <section class="step" data-step="7">
+    <div class="rail"><div class="num">7</div></div>
+    <div class="body">
+      <h2>Откройте главное меню</h2>
+      <p>Слева сверху нажмите на три полоски (значок меню).</p>
+      <figure><img data-n="2" class="shot loading" alt="Главный экран, значок меню из трёх полосок слева сверху"><figcaption>Значок меню (три полоски) — слева сверху</figcaption></figure>
+    </div>
+    <button class="done-btn" title="Отметить как выполнено">✓</button>
+  </section>
+
+  <section class="step" data-step="8">
+    <div class="rail"><div class="num">8</div></div>
+    <div class="body">
+      <h2>Увеличить лимиты</h2>
+      <p>В открывшемся меню выберите «Увеличить лимиты» — кнопка «Увеличить за 1&nbsp;499&nbsp;₽».</p>
+      <figure><img data-n="3" class="shot loading" alt="Боковое меню с кнопкой «Увеличить за 1 499 ₽»"><figcaption>Боковое меню: кнопка «Увеличить за 1 499 ₽»</figcaption></figure>
+    </div>
+    <button class="done-btn" title="Отметить как выполнено">✓</button>
+  </section>
+
+  <section class="step" data-step="9">
+    <div class="rail"><div class="num">9</div></div>
+    <div class="body">
+      <h2>Введите промокод</h2>
+      <p>Обязательно в поле промокода введите и примените код:</p>
+      <div class="promo-box">
+        <span class="promo">WCMONTH33</span>
+        <button class="copy-btn" onclick="copyPromo(this)">Скопировать</button>
+      </div>
+    </div>
+    <button class="done-btn" title="Отметить как выполнено">✓</button>
+  </section>
+
+  <section class="step" data-step="10">
+    <div class="rail"><div class="num">10</div></div>
+    <div class="body">
+      <h2>Оплата</h2>
+      <p>Введите данные карты (номер, срок действия, код) и совершите оплату.</p>
+      <figure><img data-n="4" class="shot loading" alt="Экран оплаты: промокод применён, поля для данных карты"><figcaption>Экран оплаты: промокод применён — скидка 33% на первый платёж</figcaption></figure>
+    </div>
+    <button class="done-btn" title="Отметить как выполнено">✓</button>
+  </section>
+
+  <section class="step" data-step="11">
+    <div class="rail"><div class="num">11</div></div>
+    <div class="body">
+      <h2>Скриншот лимитов</h2>
+      <p>Обновите страницу и сделайте скриншот лимитов запросов (как на образце) — направьте его тому, кто прислал вам эту инструкцию.</p>
+      <figure><img data-n="5" class="shot loading" alt="Экран лимитов запросов с кнопкой «Управлять лимитами»"><figcaption>Образец скриншота лимитов: 105 запросов, автопродление отключено</figcaption></figure>
+    </div>
+    <button class="done-btn" title="Отметить как выполнено">✓</button>
+  </section>
+
+  <div class="important">
+    <span class="tag">Важно после оплаты</span><br>
+    Обновите страницу, сделайте скрин лимитов запросов (как на шаге 11) и отправьте его. Затем перейдите в раздел «Управлять лимитами» и <strong>отключите автопродление</strong>.
+  </div>
+
+  <div class="final">
+    <strong>✅ Готово!</strong> После отключения автопродления настройка завершена.
+  </div>
+
+  <div class="counter">Выполнено шагов: <b id="cnt">0</b> из 11</div>
+
+  <footer>Инструкция по документу «Переходим по ссылке» · <span class="cab">🚕</span></footer>
+</div>
+
+<div id="lb" onclick="this.style.display='none'"><img id="lbimg" src="" alt=""></div>
+
+<script src="assets/i1.js"></script>
+<script src="assets/i2.js"></script>
+<script src="assets/i3.js"></script>
+<script src="assets/i4.js"></script>
+<script src="assets/i5.js"></script>
+<script>
+  // подставляем картинки
+  document.querySelectorAll('img[data-n]').forEach(function(img){
+    var src = window['SHOT' + img.dataset.n];
+    if (src) { img.src = src; img.classList.remove('loading'); }
+  });
+
+  // лайтбокс
+  document.querySelectorAll('.shot').forEach(function(img){
+    img.addEventListener('click', function(){
+      var lb = document.getElementById('lb');
+      document.getElementById('lbimg').src = img.src;
+      lb.style.display = 'block';
+    });
+  });
+
+  function copyPromo(btn){
+    var code = 'WCMONTH33';
+    if (navigator.clipboard) { navigator.clipboard.writeText(code); }
+    else { var ta = document.createElement('textarea'); ta.value = code; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+    var old = btn.textContent;
+    btn.textContent = 'Скопировано ✓';
+    setTimeout(function(){ btn.textContent = old; }, 1500);
+  }
+
+  var KEY = 'neurolegal_steps_done';
+  var done = {};
+  try { done = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch(e) {}
+  function refresh(){
+    var n = 0;
+    document.querySelectorAll('.step').forEach(function(s){
+      var k = s.dataset.step;
+      var isDone = !!done[k];
+      s.classList.toggle('done', isDone);
+      if (isDone) n++;
+    });
+    document.getElementById('cnt').textContent = n;
+  }
+  document.querySelectorAll('.step').forEach(function(s){
+    var btn = s.querySelector('.done-btn');
+    if (btn) btn.addEventListener('click', function(e){
+      e.stopPropagation();
+      var k = s.dataset.step;
+      done[k] = !done[k];
+      try { localStorage.setItem(KEY, JSON.stringify(done)); } catch(e2) {}
+      refresh();
+    });
+  });
+  refresh();
+
+  window.addEventListener('scroll', function(){
+    var h = document.documentElement;
+    var p = h.scrollTop / (h.scrollHeight - h.clientHeight) * 100;
+    document.getElementById('progress').style.width = p + '%';
+  }, {passive:true});
+</script>
+</body>
+</html>
